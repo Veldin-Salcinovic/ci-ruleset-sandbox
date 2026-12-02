@@ -1,0 +1,91 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ci:
+    name: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Node with pnpm (web/)
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - name: web - install
+        working-directory: web
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: web - lint
+        working-directory: web
+        run: pnpm run lint
+      - name: web - test
+        working-directory: web
+        run: pnpm run test
+      - name: web - build
+        working-directory: web
+        run: pnpm run build
+
+      # Bun (worker/)
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.2.13
+      - name: worker - install
+        working-directory: worker
+        run: bun install --frozen-lockfile --ignore-scripts
+      - name: worker - test
+        working-directory: worker
+        run: bun test
+      - name: worker - build
+        working-directory: worker
+        run: bun run build
+
+      # Go (svc/)
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: svc/go.mod
+          cache-dependency-path: svc/go.sum
+      - name: svc - vet, build, test
+        working-directory: svc
+        run: |
+          go vet ./...
+          go build ./...
+          go test ./...
+      - name: svc - gofmt (informative)
+        working-directory: svc
+        continue-on-error: true
+        run: test -z "$(gofmt -l .)" || (gofmt -l .; exit 1)
+
+      # PHP syntax (php/)
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+      - name: php - validate and syntax
+        working-directory: php
+        run: |
+          composer validate --no-check-publish
+          find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l
+
+      # Docker Compose file
+      - name: compose - config
+        run: docker compose config --quiet
