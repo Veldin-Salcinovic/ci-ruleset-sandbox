@@ -1,0 +1,14 @@
+{
+  "name": "sandbox-web",
+  "private": true,
+  "version": "0.0.0",
+  "packageManager": "pnpm@10.32.1",
+  "scripts": {
+    "lint": "node --check src/add.js",
+    "test": "node --test",
+    "build": "node -e \"require('fs').mkdirSync('dist',{recursive:true});require('fs').copyFileSync('src/add.js','dist/add.js')\""
+  },
+  "dependencies": {
+    "lodash": "4.17.15"
+  }
+}

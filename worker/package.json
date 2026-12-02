@@ -1,0 +1,12 @@
+{
+  "name": "sandbox-worker",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "test": "bun test",
+    "build": "bun build src/index.ts --outdir dist"
+  },
+  "devDependencies": {
+    "typescript": "5.6.3"
+  }
+}

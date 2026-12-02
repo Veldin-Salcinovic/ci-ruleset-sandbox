@@ -1,0 +1,6 @@
+{
+  "name": "sandbox/php",
+  "require": {
+    "php": ">=8.3"
+  }
+}
