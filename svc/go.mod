@@ -2,4 +2,4 @@ module example.com/sandbox
 
 go 1.24
 
-require golang.org/x/text v0.3.0
+require golang.org/x/text v0.3.8
